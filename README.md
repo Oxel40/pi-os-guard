@@ -136,14 +136,14 @@ usable while it runs, and the widget never takes keyboard focus.
   - `✗` failed (error)
 
 - **Event tracking**: See what each agent is doing in real-time:
-  - "Executed: bash" when running commands
-  - "Generating response..." during LLM calls
+  - `Calling: bash` while a tool call is in flight, `✓ bash` / `✗ bash (error)` once it finishes
+  - `Thinking...` / `Generating response...` during LLM calls
 
 - **Progress summary**: Bottom bar shows `Completed: X | Running: Y | Failed: Z`
 
 - **Abort support**: Ctrl+C cancels the tool call via pi's standard tool-cancellation mechanism (stops all in-flight subagents)
 
-- **Graceful degradation**: Falls back to simple mode when not in TUI (e.g., API mode)
+- **Graceful degradation**: Falls back to simple mode when not in TUI (print, JSON, or RPC mode)
 
 ### Visual Example
 
@@ -154,7 +154,7 @@ When spawning 3 concurrent agents:
 
  ✓ [1/3] COMPLETED  Analyze the error logs in /var/log/app.log...
  ⠹ [2/3] RUNNING    Fix the failing unit test in test_auth.py...
-    └─ Executed: bash
+    └─ Calling: bash
  ○ [3/3] PENDING    Update the README with new installation steps...
 
   Completed: 1 | Running: 1 | Failed: 0
@@ -182,16 +182,3 @@ Each session builds the sandbox lazily on first use and creates one scratch dir.
 There is no long-lived process to reap: the scratch dir is removed on session
 shutdown (quit/new/resume/fork/reload). A dir leaked by a hard crash is small and
 reaped by the OS temp cleaner.
-
-## Testing
-
-`verify-guard.mjs` drives `sandbox.ts` + `operations.ts` against the host backend
-and covers the boundary: identity PWD, reads by relative/absolute path, home
-readable + write-blocked, read-only rootfs write-blocking (`/etc`), workspace +
-allow-dir writethrough (restricted), the write tool blocked in `readonly`,
-`TMPDIR`==scratch, scratch persistence between two calls, and host toolchain
-(`git`, `python3`) running under the boundary.
-
-```bash
-node verify-guard.mjs
-```

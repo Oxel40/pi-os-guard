@@ -1,6 +1,6 @@
 {
   "name": "pi-os-guard",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "OS-sandboxed read-only / restricted execution for pi (bubblewrap on Linux, sandbox-exec on macOS).",
   "type": "module",
   "license": "MIT",
@@ -24,7 +24,8 @@
     "paths.ts",
     "runtime.ts",
     "sandbox.ts",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "*",
