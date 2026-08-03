@@ -314,13 +314,23 @@ export default function (pi: ExtensionAPI) {
 	}
 
 	function refreshStatus(ctx: ExtensionContext): void {
-		if (state.mode === "off") {
-			ctx.ui.setStatus("pi-guard", "");
-			return;
+		// ctx can go stale if this runs from a detached background continuation
+		// (e.g. the session_start pre-warm below) after the session has already
+		// ended — most visibly in print/one-shot mode, where the session can
+		// shut down before sandbox creation (which spawns real subprocesses)
+		// finishes. Swallow rather than crash the process; there's no status
+		// bar left to update anyway.
+		try {
+			if (state.mode === "off") {
+				ctx.ui.setStatus("pi-guard", "");
+				return;
+			}
+			const be = state.backend ?? "no backend";
+			const icon = state.mode === "readonly" ? "🔒" : "✎";
+			ctx.ui.setStatus("pi-guard", `guard: ${state.mode} ${icon} [${be}]`);
+		} catch {
+			// stale ctx — nothing to update.
 		}
-		const be = state.backend ?? "no backend";
-		const icon = state.mode === "readonly" ? "🔒" : "✎";
-		ctx.ui.setStatus("pi-guard", `guard: ${state.mode} ${icon} [${be}]`);
 	}
 
 	// Re-apply state after a mode/allow change: rebuild or tear down the sandbox.
@@ -553,13 +563,22 @@ export default function (pi: ExtensionAPI) {
 
 		refreshStatus(ctx);
 
-		// Background: detect backend + pre-warm the sandbox.
+		// Background: detect backend + pre-warm the sandbox. Detached from the
+		// event handler (not awaited), so the session — and this ctx — may
+		// already be gone by the time it settles (e.g. print/one-shot mode).
+		// Never let that crash the process: swallow stale-ctx errors here too.
 		void (async () => {
 			try {
 				await ensureBackend();
 				if (state.mode !== "off") await ensureSandbox(ctx);
 			} catch (e) {
-				if (state.mode !== "off") ctx.ui.notify(`pi-guard: ${(e as Error).message}`, "warning");
+				if (state.mode !== "off") {
+					try {
+						ctx.ui.notify(`pi-guard: ${(e as Error).message}`, "warning");
+					} catch {
+						// stale ctx — session already ended, nothing to notify.
+					}
+				}
 			}
 		})();
 	});

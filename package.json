@@ -1,6 +1,6 @@
 {
   "name": "pi-os-guard",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "OS-sandboxed read-only / restricted execution for pi (bubblewrap on Linux, sandbox-exec on macOS).",
   "type": "module",
   "license": "MIT",
