@@ -358,6 +358,8 @@ export default function (pi: ExtensionAPI) {
 
 	pi.registerTool({
 		...local.write,
+		promptSnippet: "Create or overwrite files",
+		promptGuidelines: ["Use write only for new files or complete rewrites."],
 		async execute(id, params, signal, onUpdate, ctx) {
 			if (state.mode === "off") return local.write.execute(id, params, signal, onUpdate);
 			const s = await ensureSandbox(ctx);
@@ -367,6 +369,13 @@ export default function (pi: ExtensionAPI) {
 
 	pi.registerTool({
 		...local.edit,
+        promptSnippet: "Make precise file edits with exact text replacement, including multiple disjoint edits in one call",
+        promptGuidelines:[
+			"Use edit for precise changes (edits[].oldText must match exactly)",
+			"When changing multiple separate locations in one file, use one edit call with multiple entries in edits[] instead of multiple edit calls",
+			"Each edits[].oldText is matched against the original file, not after earlier edits are applied. Do not emit overlapping or nested edits. Merge nearby changes into one edit.",
+			"Keep edits[].oldText as small as possible while still being unique in the file. Do not pad with large unchanged regions.",
+		],
 		async execute(id, params, signal, onUpdate, ctx) {
 			if (state.mode === "off") return local.edit.execute(id, params, signal, onUpdate);
 			const s = await ensureSandbox(ctx);
@@ -376,6 +385,8 @@ export default function (pi: ExtensionAPI) {
 
 	pi.registerTool({
 		...local.bash,
+        promptSnippet: "Execute bash commands (ls, grep, find, etc.)",
+        promptGuidelines: ["You can inspect PI_* environment variables for current model and session details."],
 		async execute(id, params, signal, onUpdate, ctx) {
 			if (state.mode === "off") return local.bash.execute(id, params, signal, onUpdate);
 			const s = await ensureSandbox(ctx);
@@ -385,6 +396,7 @@ export default function (pi: ExtensionAPI) {
 
 	pi.registerTool({
 		name: "spawn_agents",
+		promptSnippet:"Spawn one or more subagents concurrently under the same guard mode",
 		description:
 			"Spawn one or more subagents concurrently under the same guard mode. All run in parallel; returns when all are done, results in order. Shows real-time status of each agent.",
 		parameters: Type.Object({
